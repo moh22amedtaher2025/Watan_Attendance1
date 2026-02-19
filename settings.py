@@ -1,5 +1,6 @@
 import json
 import os
+import sys  # أضفنا هذا الاستيراد للتعامل مع مسارات الـ EXE
 from PyQt5.QtWidgets import *
 from PyQt5.QtCore import Qt, QTime
 from styles import STYLE_SHEET
@@ -12,9 +13,17 @@ class SettingsWindow(QWidget):
         self.setStyleSheet(STYLE_SHEET)
         self.setLayoutDirection(Qt.RightToLeft)
         
-        # تحديد مسار الملف بشكل يضمن عمله بعد التحزيم
-        self.settings_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings_data.json")
-        
+        # --- التعديل الجوهري هنا لضمان عمل الحفظ بعد التحزيم ---
+        if hasattr(sys, '_MEIPASS'):
+            # إذا كان البرنامج يعمل كملف EXE محزم
+            base_path = os.path.dirname(sys.executable)
+        else:
+            # إذا كان يعمل ككود بايثون عادي (أثناء التطوير)
+            base_path = os.path.dirname(os.path.abspath(__file__))
+            
+        self.settings_file = os.path.join(base_path, "settings_data.json")
+        # -------------------------------------------------------
+
         layout = QVBoxLayout(self)
         layout.setSpacing(15)
 
@@ -84,8 +93,8 @@ class SettingsWindow(QWidget):
                 with open(self.settings_file, "r", encoding='utf-8') as f:
                     data = json.load(f)
                     self.ip.setText(str(data.get("ip", "192.168.1.205")))
-                    self.username.setText(str(data.get("username", "123"))) # الافتراضي 123
-                    self.password.setText(str(data.get("password", "123"))) # الافتراضي 123
+                    self.username.setText(str(data.get("username", "123")))
+                    self.password.setText(str(data.get("password", "123")))
                     
                     self.in_limit_1.setTime(QTime.fromString(data.get("in_limit_1", "09:00"), "HH:mm"))
                     self.out_limit_1.setTime(QTime.fromString(data.get("out_limit_1", "14:00"), "HH:mm"))
@@ -97,7 +106,7 @@ class SettingsWindow(QWidget):
             self.set_defaults()
 
     def set_defaults(self):
-        """القيم المطلوبة 123 كافتراضي"""
+        """القيم الافتراضية"""
         self.ip.setText("192.168.1.205")
         self.username.setText("123")
         self.password.setText("123")
@@ -124,13 +133,12 @@ class SettingsWindow(QWidget):
                 f.flush()
                 os.fsync(f.fileno())
                 
-            QMessageBox.information(self, "نجاح", "تم الحفظ بنجاح! سيتم استخدام البيانات الجديدة عند الاتصال.")
+            QMessageBox.information(self, "نجاح", f"تم الحفظ بنجاح!\nالملف محفوظ في: {self.settings_file}")
         except Exception as e:
             QMessageBox.critical(self, "خطأ", f"فشل الحفظ، تأكد من صلاحيات المجلد: {str(e)}")
 
     @staticmethod
     def is_time_between(target, start, end):
-        """الدالة المساعدة لمطابقة الوقت"""
         if start <= end:
             return start <= target <= end
         else:
