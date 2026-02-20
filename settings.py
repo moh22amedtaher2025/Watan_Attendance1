@@ -132,6 +132,9 @@ class SettingsWindow(QWidget):
                 json.dump(save_data, f, indent=4, ensure_ascii=False)
                 f.flush()
                 os.fsync(f.fileno())
+            
+            # تحديث قيم الواجهة فوراً بعد الحفظ لضمان عدم العودة للقديم
+            self.load_settings()
                 
             QMessageBox.information(self, "نجاح", f"تم الحفظ بنجاح!\nالملف محفوظ في: {self.settings_file}")
         except Exception as e:
